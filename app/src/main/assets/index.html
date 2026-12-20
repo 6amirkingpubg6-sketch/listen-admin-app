@@ -2,25 +2,51 @@
 <html lang="fa" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>LiStEn Admin</title>
 <style>
-*{box-sizing:border-box}
-html,body{margin:0;height:100%;background:#0f1419;color:#e6e6e6;font-family:sans-serif}
-#app{height:100%;display:flex;flex-direction:column;padding:16px}
-h1{font-size:20px;margin:0 0 12px}
-p{line-height:1.8}
-input,button{font-size:16px;border-radius:10px;border:0;padding:12px}
-input{background:#1c2430;color:#fff;width:100%}
-button{background:#2f81f7;color:#fff;margin-top:12px}
-.code{font-size:26px;text-align:center;direction:ltr;background:#1c2430;border-radius:12px;padding:14px;margin:12px 0}
-.err{color:#ff7b72;min-height:24px;margin-top:8px}
-#msgs{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:8px}
-.m{padding:10px 12px;border-radius:12px;max-width:88%;white-space:pre-wrap;word-break:break-word;line-height:1.7}
-.u{background:#2f81f7;align-self:flex-start}
-.a{background:#1c2430;align-self:flex-end}
-#bar{display:flex;gap:8px;margin-top:8px}
-#bar button{margin-top:0}
+:root{--bg:#000;--card:#1c1c1e;--card2:#2c2c2e;--sep:#38383a;--sub:#8e8e93;--blue:#0a84ff;--red:#ff453a;--green:#30d158}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);color:#fff;font-family:-apple-system,system-ui,Roboto,sans-serif;overflow:hidden}
+#app{height:100%;display:flex;flex-direction:column;padding:max(env(safe-area-inset-top),30px) 18px 18px;animation:fade .35s ease}
+@keyframes fade{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+.hero{display:flex;flex-direction:column;align-items:center;text-align:center;margin:26px 0 22px}
+.ico{width:84px;height:84px;border-radius:24px;display:flex;align-items:center;justify-content:center;background:linear-gradient(145deg,#409cff,#0a60ff);box-shadow:0 12px 32px rgba(10,132,255,.35);margin-bottom:18px;flex:none}
+.ico svg{width:42px;height:42px;fill:none;stroke:#fff;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+h1{font-size:26px;margin:0 0 6px;font-weight:700}
+.sub{color:var(--sub);font-size:15px;line-height:1.7;margin:0}
+.card{background:var(--card);border-radius:18px;overflow:hidden}
+.row{display:flex;align-items:center;gap:12px;padding:14px 16px;border-bottom:1px solid var(--sep);font-size:16px}
+.row:last-child{border-bottom:0}
+.num{width:30px;height:30px;border-radius:9px;background:var(--blue);display:flex;align-items:center;justify-content:center;font-weight:700;flex:none}
+.code{direction:ltr;text-align:center;font-family:ui-monospace,Menlo,monospace;font-size:24px;padding:18px 12px;margin-top:14px;background:var(--card);border-radius:18px;color:#6cb4ff}
+input{width:100%;background:var(--card);color:#fff;border:0;border-radius:14px;padding:16px;font-size:17px;outline:0;margin-bottom:12px}
+input:focus{box-shadow:0 0 0 2px var(--blue)}
+.btn{width:100%;background:var(--blue);color:#fff;border:0;border-radius:14px;padding:16px;font-size:17px;font-weight:600;transition:transform .12s,opacity .12s}
+.btn:active{transform:scale(.97);opacity:.85}
+.err{color:var(--red);font-size:14px;min-height:22px;margin:2px 4px 10px;text-align:center}
+.spacer{flex:1}
+.top{display:flex;align-items:center;gap:12px;padding:0 2px 12px;border-bottom:1px solid var(--sep)}
+.top .ico{width:44px;height:44px;border-radius:14px;margin:0;box-shadow:none}
+.top .ico svg{width:23px;height:23px}
+.top b{display:block;font-size:17px}
+.top small{color:var(--green);font-size:13px}
+.ib{width:42px;height:42px;border-radius:13px;background:var(--card);border:0;display:flex;align-items:center;justify-content:center}
+.ib svg{width:20px;height:20px;fill:none;stroke:var(--sub);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#msgs{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:8px;padding:14px 0}
+.m{padding:11px 15px;max-width:82%;white-space:pre-wrap;word-break:break-word;line-height:1.7;font-size:16px;animation:pop .25s ease}
+@keyframes pop{from{opacity:0;transform:scale(.92)}to{opacity:1;transform:none}}
+.u{background:var(--blue);align-self:flex-start;border-radius:20px 20px 6px 20px}
+.a{background:var(--card2);align-self:flex-end;border-radius:20px 20px 20px 6px}
+.dots i{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--sub);margin:0 2px;animation:b 1.1s infinite}
+.dots i:nth-child(2){animation-delay:.15s}
+.dots i:nth-child(3){animation-delay:.3s}
+@keyframes b{0%,60%,100%{transform:translateY(0);opacity:.4}30%{transform:translateY(-5px);opacity:1}}
+#bar{display:flex;gap:10px;align-items:center;padding-top:10px}
+#bar input{margin:0;border-radius:24px;flex:1;padding:13px 18px}
+#send{width:46px;height:46px;border-radius:50%;border:0;background:var(--blue);display:flex;align-items:center;justify-content:center;flex:none;transition:transform .12s}
+#send:active{transform:scale(.9)}
+#send svg{width:22px;height:22px;stroke:#fff;fill:none;stroke-width:2.3;stroke-linecap:round;stroke-linejoin:round}
 </style>
 </head>
 <body>
@@ -29,15 +55,27 @@ button{background:#2f81f7;color:#fff;margin-top:12px}
 var cbs = {}, seq = 0, session = "";
 var dev = Native.get("device");
 var app = document.getElementById("app");
+var IC = {
+  plane: '<svg viewBox="0 0 24 24"><path d="M22 2L11 13"/><path d="M22 2l-7 20-4-9-9-4 20-7z"/></svg>',
+  lock: '<svg viewBox="0 0 24 24"><rect x="4" y="11" width="16" height="10" rx="3"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>',
+  spark: '<svg viewBox="0 0 24 24"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 16l.7 2 2 .7-2 .7-.7 2-.7-2-2-.7 2-.7z"/></svg>',
+  up: '<svg viewBox="0 0 24 24"><path d="M12 19V5"/><path d="M5 12l7-7 7 7"/></svg>'
+};
 function $(id) { return document.getElementById(id); }
-function show(html) { app.innerHTML = html; }
-
+function show(h) {
+  app.style.animation = "none";
+  void app.offsetHeight;
+  app.style.animation = "";
+  app.innerHTML = h;
+}
+function hero(icon, t, s) {
+  return '<div class="hero"><div class="ico">' + IC[icon] + '</div><h1>' + t + '</h1><p class="sub">' + s + '</p></div>';
+}
 function onNative(id, r) {
   var f = cbs[id];
   delete cbs[id];
   if (f) f(r);
 }
-
 function api(path, data) {
   return new Promise(function (res) {
     var id = String(++seq);
@@ -51,15 +89,19 @@ function api(path, data) {
 }
 
 async function link() {
-  show('<h1>اتصال به تلگرام</h1><p>در حال ساخت کد...</p>');
+  show(hero("plane", "اتصال به تلگرام", "در حال ساخت کد..."));
   var r = await api("/link/start");
   if (r.status !== 200) {
-    show('<h1>خطا</h1><p>اتصال به سرور برقرار نشد.</p><button id="retry">تلاش دوباره</button>');
+    show(hero("plane", "اتصال برقرار نشد", "اینترنت یا سرور را بررسی کن.") + '<button class="btn" id="retry">تلاش دوباره</button>');
     $("retry").onclick = link;
     return;
   }
   var key = r.data.poll_key;
-  show('<h1>اتصال به تلگرام</h1><p>این پیام را در ربات بفرست:</p><div class="code" id="cmd"></div><p>کد ۵ دقیقه اعتبار دارد.</p>');
+  show(hero("plane", "اتصال به تلگرام", "فقط یک بار لازم است.") +
+    '<div class="card"><div class="row"><div class="num">۱</div><div>ربات را در تلگرام باز کن</div></div>' +
+    '<div class="row"><div class="num">۲</div><div>این پیام را برایش بفرست</div></div></div>' +
+    '<div class="code" id="cmd"></div>' +
+    '<p class="sub" style="text-align:center;margin-top:14px">کد ۵ دقیقه اعتبار دارد</p>');
   $("cmd").textContent = "/applink " + r.data.code;
   var t = setInterval(async function () {
     var c = await api("/link/check", { poll_key: key });
@@ -74,7 +116,9 @@ async function link() {
 }
 
 function viewSetPw() {
-  show('<h1>ساخت رمز</h1><p>یک رمز حداقل ۸ حرفی انتخاب کن.</p><input id="p1" type="password" placeholder="رمز"><br><br><input id="p2" type="password" placeholder="تکرار رمز"><div class="err" id="err"></div><button id="go">ذخیره</button>');
+  show(hero("lock", "ساخت رمز", "یک رمز حداقل ۸ حرفی انتخاب کن.") +
+    '<input id="p1" type="password" placeholder="رمز"><input id="p2" type="password" placeholder="تکرار رمز">' +
+    '<div class="err" id="err"></div><button class="btn" id="go">ذخیره</button>');
   $("go").onclick = async function () {
     var a = $("p1").value, b = $("p2").value;
     if (a.length < 8) { $("err").textContent = "رمز کوتاه است."; return; }
@@ -87,48 +131,13 @@ function viewSetPw() {
 }
 
 function viewLogin() {
-  show('<h1>LiStEn Admin</h1><p>رمز را وارد کن.</p><input id="pw" type="password" placeholder="رمز"><div class="err" id="err"></div><button id="go">ورود</button>');
+  show(hero("lock", "LiStEn Admin", "رمز را وارد کن.") +
+    '<input id="pw" type="password" placeholder="رمز">' +
+    '<div class="err" id="err"></div><button class="btn" id="go">ورود</button>');
   $("go").onclick = async function () {
     var r = await api("/login", { device_token: dev, password: $("pw").value });
     if (r.status === 200) { session = r.data.session; viewChat(); }
     else if (r.status === 409) viewSetPw();
     else if (r.status === 429) $("err").textContent = "چند بار اشتباه زدی. ۱۰ دقیقه بعد دوباره امتحان کن.";
     else if (r.status === 403) $("err").textContent = "دسترسی تو قطع شده.";
-    else if (r.status === 401 && r.data.error === "bad device") { Native.set("device", ""); dev = ""; link(); }
-    else if (r.status === 401) $("err").textContent = "رمز اشتباه است.";
-    else $("err").textContent = "اتصال به سرور برقرار نشد.";
-  };
-}
-
-function viewChat() {
-  show('<div id="msgs"></div><div id="bar"><input id="in" placeholder="پیام برای LiStEn AI"><button id="send">ارسال</button></div>');
-  function add(cls, text) {
-    var d = document.createElement("div");
-    d.className = "m " + cls;
-    d.textContent = text;
-    $("msgs").appendChild(d);
-    $("msgs").scrollTop = $("msgs").scrollHeight;
-    return d;
-  }
-  async function send() {
-    var t = $("in").value.trim();
-    if (!t) return;
-    $("in").value = "";
-    add("u", t);
-    var w = add("a", "...");
-    var r = await api("/chat", { message: t });
-    if (r.status === 200) w.textContent = r.data.reply;
-    else if (r.status === 401) { session = ""; viewLogin(); }
-    else if (r.status === 403) w.textContent = "دسترسی نداری.";
-    else if (r.status === 400) w.textContent = r.data.error || "پیام نامعتبر است.";
-    else w.textContent = "خطا: جواب نیامد.";
-    $("msgs").scrollTop = $("msgs").scrollHeight;
-  }
-  $("send").onclick = send;
-  $("in").onkeydown = function (e) { if (e.key === "Enter") send(); };
-}
-
-if (dev) viewLogin(); else link();
-</script>
-</body>
-</html>
+    else if (r.status === 401 && r.data.error === "bad device") { Native.set("device", ""); dev = ""; l
