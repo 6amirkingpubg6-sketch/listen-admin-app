@@ -1,0 +1,10 @@
+.btn.prog{position:relative;overflow:hidden;background:rgba(255,255,255,.08);border:1px solid var(--line);box-shadow:none;transition:transform .15s,border-color .3s,box-shadow .3s}
+.btn.prog:before{content:"";position:absolute;top:0;bottom:0;left:0;width:var(--p,0%);background:linear-gradient(90deg,#1f8fff,#0a60ff);box-shadow:0 0 24px rgba(10,132,255,.7);transition:width .3s cubic-bezier(.2,.8,.2,1)}
+.btn.prog span{position:relative;z-index:1}
+.btn.prog.full{border-color:rgba(10,132,255,.8);box-shadow:0 0 26px rgba(10,132,255,.5)}
+.btn.prog.okb:before{background:linear-gradient(90deg,#27c24f,#30d158);box-shadow:0 0 24px rgba(48,209,88,.7)}
+.btn.prog.badb:before{background:linear-gradient(90deg,#ff5a4d,#ff453a);box-shadow:0 0 24px rgba(255,69,58,.6)}
+.spin{display:inline-block;width:15px;height:15px;border:2px solid rgba(255,255,255,.35);border-top-color:#fff;border-radius:50%;animation:rot .7s linear infinite;vertical-align:-2px;margin-left:8px}
+@keyframes rot{to{transform:rotate(360deg)}}
+input.bad{border-color:rgba(255,69,58,.9);background:rgba(255,69,58,.08);box-shadow:0 0 0 3px rgba(255,69,58,.16),0 0 22px rgba(255,69,58,.4)}
+input.good{border-color:rgba(48,209,88,.9);background:rgba(48,209,88,.08);box-shadow:0 0 0 3px rgba(48,209,88,.16),0 0 22px rgba(48,209,88,.4)}
