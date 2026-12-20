@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LiStEn Admin</title>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#0f1419;color:#e6e6e6;font-family:sans-serif}
+#app{height:100%;display:flex;flex-direction:column;padding:16px}
+h1{font-size:20px;margin:0 0 12px}
+p{line-height:1.8}
+input,button{font-size:16px;border-radius:10px;border:0;padding:12px}
+input{background:#1c2430;color:#fff;width:100%}
+button{background:#2f81f7;color:#fff;margin-top:12px}
+.code{font-size:26px;text-align:center;direction:ltr;background:#1c2430;border-radius:12px;padding:14px;margin:12px 0}
+.err{color:#ff7b72;min-height:24px;margin-top:8px}
+#msgs{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:8px}
+.m{padding:10px 12px;border-radius:12px;max-width:88%;white-space:pre-wrap;word-break:break-word;line-height:1.7}
+.u{background:#2f81f7;align-self:flex-start}
+.a{background:#1c2430;align-self:flex-end}
+#bar{display:flex;gap:8px;margin-top:8px}
+#bar button{margin-top:0}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+var cbs = {}, seq = 0, session = "";
+var dev = Native.get("device");
+var app = document.getElementById("app");
+function $(id) { return document.getElementById(id); }
+function show(html) { app.innerHTML = html; }
+
+function onNative(id, r) {
+  var f = cbs[id];
+  delete cbs[id];
+  if (f) f(r);
+}
+
+function api(path, data) {
+  return new Promise(function (res) {
+    var id = String(++seq);
+    cbs[id] = function (r) {
+      var j = {};
+      try { j = JSON.parse(r.body); } catch (e) {}
+      res({ status: r.status, data: j });
+    };
+    Native.post(id, path, JSON.stringify(data || {}), session);
+  });
+}
+
+async function link() {
+  show('<h1>اتصال به تلگرام</h1><p>در حال ساخت کد...</p>');
+  var r = await api("/link/start");
+  if (r.status !== 200) {
+    show('<h1>خطا</h1><p>اتصال به سرور برقرار نشد.</p><button id="retry">تلاش دوباره</button>');
+    $("retry").onclick = link;
+    return;
+  }
+  var key = r.data.poll_key;
+  show('<h1>اتصال به تلگرام</h1><p>این پیام را در ربات بفرست:</p><div class="code" id="cmd"></div><p>کد ۵ دقیقه اعتبار دارد.</p>');
+  $("cmd").textContent = "/applink " + r.data.code;
+  var t = setInterval(async function () {
+    var c = await api("/link/check", { poll_key: key });
+    if (c.status === 404) { clearInterval(t); link(); return; }
+    if (c.status === 200 && c.data.linked) {
+      clearInterval(t);
+      dev = c.data.device_token;
+      Native.set("device", dev);
+      if (c.data.has_password) viewLogin(); else viewSetPw();
+    }
+  }, 3000);
+}
+
+function viewSetPw() {
+  show('<h1>ساخت رمز</h1><p>یک رمز حداقل ۸ حرفی انتخاب کن.</p><input id="p1" type="password" placeholder="رمز"><br><br><input id="p2" type="password" placeholder="تکرار رمز"><div class="err" id="err"></div><button id="go">ذخیره</button>');
+  $("go").onclick = async function () {
+    var a = $("p1").value, b = $("p2").value;
+    if (a.length < 8) { $("err").textContent = "رمز کوتاه است."; return; }
+    if (a !== b) { $("err").textContent = "دو رمز یکی نیست."; return; }
+    var r = await api("/password/set", { device_token: dev, password: a });
+    if (r.status === 200) { session = r.data.session; viewChat(); }
+    else if (r.status === 409) viewLogin();
+    else $("err").textContent = "خطا در ذخیره رمز.";
+  };
+}
+
+function viewLogin() {
+  show('<h1>LiStEn Admin</h1><p>رمز را وارد کن.</p><input id="pw" type="password" placeholder="رمز"><div class="err" id="err"></div><button id="go">ورود</button>');
+  $("go").onclick = async function () {
+    var r = await api("/login", { device_token: dev, password: $("pw").value });
+    if (r.status === 200) { session = r.data.session; viewChat(); }
+    else if (r.status === 409) viewSetPw();
+    else if (r.status === 429) $("err").textContent = "چند بار اشتباه زدی. ۱۰ دقیقه بعد دوباره امتحان کن.";
+    else if (r.status === 403) $("err").textContent = "دسترسی تو قطع شده.";
+    else if (r.status === 401 && r.data.error === "bad device") { Native.set("device", ""); dev = ""; link(); }
+    else if (r.status === 401) $("err").textContent = "رمز اشتباه است.";
+    else $("err").textContent = "اتصال به سرور برقرار نشد.";
+  };
+}
+
+function viewChat() {
+  show('<div id="msgs"></div><div id="bar"><input id="in" placeholder="پیام برای LiStEn AI"><button id="send">ارسال</button></div>');
+  function add(cls, text) {
+    var d = document.createElement("div");
+    d.className = "m " + cls;
+    d.textContent = text;
+    $("msgs").appendChild(d);
+    $("msgs").scrollTop = $("msgs").scrollHeight;
+    return d;
+  }
+  async function send() {
+    var t = $("in").value.trim();
+    if (!t) return;
+    $("in").value = "";
+    add("u", t);
+    var w = add("a", "...");
+    var r = await api("/chat", { message: t });
+    if (r.status === 200) w.textContent = r.data.reply;
+    else if (r.status === 401) { session = ""; viewLogin(); }
+    else if (r.status === 403) w.textContent = "دسترسی نداری.";
+    else if (r.status === 400) w.textContent = r.data.error || "پیام نامعتبر است.";
+    else w.textContent = "خطا: جواب نیامد.";
+    $("msgs").scrollTop = $("msgs").scrollHeight;
+  }
+  $("send").onclick = send;
+  $("in").onkeydown = function (e) { if (e.key === "Enter") send(); };
+}
+
+if (dev) viewLogin(); else link();
+</script>
+</body>
+</html>
