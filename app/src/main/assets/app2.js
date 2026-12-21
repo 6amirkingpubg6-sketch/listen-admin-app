@@ -1,3 +1,5 @@
+var EYE = '<svg viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
+var EYE_OFF = '<svg viewBox="0 0 24 24"><path d="M3 3l18 18"/><path d="M10.6 5.1A10.4 10.4 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-3.2 4.2"/><path d="M6.6 6.6C3.7 8.4 2 12 2 12s3.6 7 10 7c1.7 0 3.2-.4 4.4-1"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>';
 var st2 = document.createElement("style");
 st2.textContent =
   ".avw{position:relative;margin-bottom:14px}" +
@@ -8,7 +10,13 @@ st2.textContent =
   ".role{display:inline-block;direction:ltr;font-size:13px;font-weight:700;letter-spacing:.5px;padding:5px 14px;border-radius:14px;margin-bottom:12px}" +
   ".role.Owner{background:rgba(255,196,0,.14);border:1px solid rgba(255,196,0,.55);color:#ffd45a;box-shadow:0 0 16px rgba(255,196,0,.25)}" +
   ".role.Admin{background:rgba(10,132,255,.16);border:1px solid rgba(10,132,255,.6);color:#8fd0ff;box-shadow:0 0 16px rgba(10,132,255,.3)}" +
-  ".role.User{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.2);color:#c8d3df}";
+  ".role.User{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.2);color:#c8d3df}" +
+  ".pwrap{position:relative;margin-bottom:12px}" +
+  ".pwrap input{margin:0;padding-left:52px}" +
+  ".eye{position:absolute;left:8px;top:50%;transform:translateY(-50%);width:40px;height:40px;border:0;background:none;border-radius:12px;display:flex;align-items:center;justify-content:center;transition:transform .15s}" +
+  ".eye:active{transform:translateY(-50%) scale(.88)}" +
+  ".eye svg{width:22px;height:22px;fill:none;stroke:#8fa3ba;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;transition:stroke .2s}" +
+  ".eye.on svg{stroke:#8fd0ff}";
 document.head.appendChild(st2);
 
 function burst(el) {
@@ -41,7 +49,8 @@ async function viewLogin() {
   adminName = me.tg_name || me.name || "ادمین";
   show('<div class="glass" id="card"><div class="hero"><div class="avw" id="avw"><div class="avatar" id="av"></div></div>' +
     '<div class="tgn" id="tgn"></div><div class="usr" id="usr"></div><div class="role" id="role"></div><p class="sub">رمزت را وارد کن</p></div>' +
-    '<input id="pw" type="password" placeholder="رمز" autocomplete="off"><div class="err" id="err"></div>' +
+    '<div class="pwrap"><input id="pw" type="password" placeholder="رمز" autocomplete="off"><button type="button" class="eye" id="eye">' + EYE + '</button></div>' +
+    '<div class="err" id="err"></div>' +
     '<button class="btn prog" id="go"><span id="gl">ورود</span></button>' +
     '<button class="lnk" id="fg">فراموشی رمز؟</button></div>');
   var av = $("av");
@@ -57,7 +66,14 @@ async function viewLogin() {
   var rl = $("role");
   rl.textContent = me.role || "User";
   rl.className = "role " + (me.role || "User");
-  var pw = $("pw"), go = $("go"), busy = false;
+  var pw = $("pw"), go = $("go"), eye = $("eye"), busy = false;
+  eye.onclick = function () {
+    var showIt = pw.type === "password";
+    pw.type = showIt ? "text" : "password";
+    eye.innerHTML = showIt ? EYE_OFF : EYE;
+    eye.classList.toggle("on", showIt);
+    pw.focus();
+  };
   pw.oninput = function () {
     var n = Math.min(pw.value.length, 8);
     go.style.setProperty("--p", (n * 12.5) + "%");
