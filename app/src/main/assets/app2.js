@@ -1,3 +1,16 @@
+var st2 = document.createElement("style");
+st2.textContent =
+  ".avw{position:relative;margin-bottom:14px}" +
+  ".avw .avatar{margin-bottom:0;overflow:hidden}" +
+  ".avatar img{width:100%;height:100%;object-fit:cover}" +
+  ".tgn{font-size:21px;font-weight:700;line-height:1.5;max-width:100%;word-break:break-word;unicode-bidi:plaintext;margin-bottom:2px}" +
+  ".usr{direction:ltr;color:#8fa3ba;font-size:15px;margin-bottom:10px}" +
+  ".role{display:inline-block;direction:ltr;font-size:13px;font-weight:700;letter-spacing:.5px;padding:5px 14px;border-radius:14px;margin-bottom:12px}" +
+  ".role.Owner{background:rgba(255,196,0,.14);border:1px solid rgba(255,196,0,.55);color:#ffd45a;box-shadow:0 0 16px rgba(255,196,0,.25)}" +
+  ".role.Admin{background:rgba(10,132,255,.16);border:1px solid rgba(10,132,255,.6);color:#8fd0ff;box-shadow:0 0 16px rgba(10,132,255,.3)}" +
+  ".role.User{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.2);color:#c8d3df}";
+document.head.appendChild(st2);
+
 function burst(el) {
   var b = document.createElement("div");
   b.className = "burst";
@@ -11,7 +24,6 @@ function burst(el) {
     p.style.background = cols[i % 4];
     b.appendChild(p);
   }
-  el.style.position = "relative";
   el.appendChild(b);
   setTimeout(function () { b.remove(); }, 1000);
 }
@@ -25,13 +37,26 @@ async function viewLogin() {
     $("retry").onclick = viewLogin;
     return;
   }
-  adminName = m.data.name || "ادمین";
-  show('<div class="glass" id="card"><div class="hero"><div class="avatar" id="av"></div><div class="nm" id="nm"></div><p class="sub">رمزت را وارد کن</p></div>' +
+  me = m.data;
+  adminName = me.tg_name || me.name || "ادمین";
+  show('<div class="glass" id="card"><div class="hero"><div class="avw" id="avw"><div class="avatar" id="av"></div></div>' +
+    '<div class="tgn" id="tgn"></div><div class="usr" id="usr"></div><div class="role" id="role"></div><p class="sub">رمزت را وارد کن</p></div>' +
     '<input id="pw" type="password" placeholder="رمز" autocomplete="off"><div class="err" id="err"></div>' +
     '<button class="btn prog" id="go"><span id="gl">ورود</span></button>' +
     '<button class="lnk" id="fg">فراموشی رمز؟</button></div>');
-  $("av").textContent = adminName.charAt(0).toUpperCase();
-  $("nm").textContent = adminName;
+  var av = $("av");
+  if (me.photo) {
+    var im = document.createElement("img");
+    im.src = me.photo;
+    av.appendChild(im);
+  } else {
+    av.textContent = adminName.charAt(0).toUpperCase();
+  }
+  $("tgn").textContent = adminName;
+  if (me.username) $("usr").textContent = "@" + me.username; else $("usr").style.display = "none";
+  var rl = $("role");
+  rl.textContent = me.role || "User";
+  rl.className = "role " + (me.role || "User");
   var pw = $("pw"), go = $("go"), busy = false;
   pw.oninput = function () {
     var n = Math.min(pw.value.length, 8);
@@ -53,12 +78,11 @@ async function viewLogin() {
       go.style.opacity = 1;
       $("gl").textContent = "تأیید شد ✓";
       pw.classList.add("good");
-      var av = $("av");
       av.innerHTML = IC.check;
       av.firstChild.style.cssText = "width:36px;height:36px;fill:none;stroke:#fff;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round";
       av.style.background = "linear-gradient(145deg,#3ddc6b,#1fa84a)";
       av.style.boxShadow = "0 0 34px rgba(48,209,88,.6)";
-      burst(av);
+      burst($("avw"));
       setTimeout(viewChat, 1100);
       return;
     }
