@@ -1,6 +1,7 @@
-var cbs = {}, seq = 0, session = "", adminName = "";
+var cbs = {}, seq = 0, session = "", adminName = "", me = {};
 var dev = Native.get("device");
 var app = document.getElementById("app");
+var linkT = null, linkC = null, linkGen = 0, linkWake = function () {};
 var IC = {
   plane: '<svg viewBox="0 0 24 24"><path d="M22 2L11 13"/><path d="M22 2l-7 20-4-9-9-4 20-7z"/></svg>',
   lock: '<svg viewBox="0 0 24 24"><rect x="4" y="11" width="16" height="10" rx="3"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>',
@@ -56,35 +57,65 @@ function api(path, data) {
   });
 }
 
+function stopLink() {
+  if (linkT) { clearInterval(linkT); linkT = null; }
+  if (linkC) { clearInterval(linkC); linkC = null; }
+  document.removeEventListener("visibilitychange", linkWake);
+  window.removeEventListener("focus", linkWake);
+}
+
 async function link() {
+  stopLink();
+  var my = ++linkGen;
   show('<div class="glass">' + hero("plane", "اتصال به <span class=\"glow\">تلگرام</span>", "در حال ساخت کد...") + '</div>');
   var r = await api("/link/start");
+  if (my !== linkGen) return;
   if (r.status !== 200) {
     show('<div class="glass">' + hero("plane", "اتصال برقرار نشد", "اینترنت یا سرور را بررسی کن.") + '<button class="btn" id="retry">تلاش دوباره</button></div>');
     $("retry").onclick = link;
     return;
   }
   var key = r.data.poll_key;
+  var exp = Date.now() + (r.data.expires_in || 300) * 1000 - 5000;
   show('<div class="glass">' + hero("plane", "اتصال به <span class=\"glow\">تلگرام</span>", "فقط یک بار لازم است.") +
     '<div class="row"><div class="num">۱</div><div>ربات را در تلگرام باز کن</div></div>' +
     '<div class="row"><div class="num">۲</div><div>این پیام را برایش بفرست</div></div>' +
     '<div class="code" id="cmd"></div>' +
     '<p class="tap">برای کپی، روی کد بزن</p>' +
-    '<p class="tap">کد ۵ دقیقه اعتبار دارد</p></div>');
+    '<p class="tap">این کد تا <span id="cd" dir="ltr">5:00</span> دیگر معتبر است</p></div>');
   $("cmd").textContent = "/applink " + r.data.code;
   $("cmd").onclick = function () {
     toast(copyText($("cmd").textContent) ? "کپی شد ✓" : "کپی نشد");
   };
-  var t = setInterval(async function () {
+  var inflight = 0;
+  async function poll() {
+    if (inflight && Date.now() - inflight < 15000) return;
+    inflight = Date.now();
     var c = await api("/link/check", { poll_key: key });
-    if (c.status === 404) { clearInterval(t); link(); return; }
+    inflight = 0;
+    if (my !== linkGen) return;
+    if (c.status === 404) { link(); return; }
     if (c.status === 200 && c.data.linked) {
-      clearInterval(t);
+      linkGen++;
+      stopLink();
       dev = c.data.device_token;
       Native.set("device", dev);
       viewLogin();
     }
-  }, 3000);
+  }
+  function tick() {
+    if (my !== linkGen) return;
+    var left = Math.floor((exp - Date.now()) / 1000);
+    if (left <= 0) { link(); return; }
+    var el = $("cd");
+    if (el) el.textContent = Math.floor(left / 60) + ":" + ("0" + (left % 60)).slice(-2);
+  }
+  linkWake = function () { tick(); poll(); };
+  linkC = setInterval(tick, 1000);
+  linkT = setInterval(poll, 3000);
+  document.addEventListener("visibilitychange", linkWake);
+  window.addEventListener("focus", linkWake);
+  tick();
 }
 
 var s2 = document.createElement("script");
