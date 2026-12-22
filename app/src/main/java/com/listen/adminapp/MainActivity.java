@@ -2,7 +2,16 @@ package com.listen.adminapp;
 
 import android.app.Activity;
 import android.content.SharedPreferences;
+import android.content.pm.PackageManager;
+import android.graphics.Color;
+import android.hardware.biometrics.BiometricManager;
+import android.hardware.biometrics.BiometricPrompt;
+import android.os.Build;
 import android.os.Bundle;
+import android.os.CancellationSignal;
+import android.os.SystemClock;
+import android.view.HapticFeedbackConstants;
+import android.view.View;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
@@ -17,6 +26,12 @@ import org.json.JSONObject;
 public class MainActivity extends Activity {
     static final String BASE = "https://listen-to-mme.duckdns.org";
     WebView web;
+    long pausedAt = 0;
+
+    void reply(final String id, final int status) {
+        runOnUiThread(() -> web.evaluateJavascript(
+                "onNative(" + JSONObject.quote(id) + ",{\"status\":" + status + ",\"body\":\"{}\"})", null));
+    }
 
     class Bridge {
         SharedPreferences sp = getSharedPreferences("listen", MODE_PRIVATE);
@@ -29,6 +44,94 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public void set(String k, String v) {
             sp.edit().putString(k, v).apply();
+        }
+
+        @JavascriptInterface
+        public void hap(final String kind) {
+            runOnUiThread(() -> {
+                int c = HapticFeedbackConstants.VIRTUAL_KEY;
+                if ("ok".equals(kind)) {
+                    c = Build.VERSION.SDK_INT >= 30 ? HapticFeedbackConstants.CONFIRM : HapticFeedbackConstants.VIRTUAL_KEY;
+                } else if ("bad".equals(kind)) {
+                    c = Build.VERSION.SDK_INT >= 30 ? HapticFeedbackConstants.REJECT : HapticFeedbackConstants.LONG_PRESS;
+                } else if ("tick".equals(kind)) {
+                    c = HapticFeedbackConstants.CLOCK_TICK;
+                }
+                web.performHapticFeedback(c, HapticFeedbackConstants.FLAG_IGNORE_VIEW_SETTING
+                        | HapticFeedbackConstants.FLAG_IGNORE_GLOBAL_SETTING);
+            });
+        }
+
+        @JavascriptInterface
+        public void bar(final String color, final boolean light) {
+            runOnUiThread(() -> {
+                try {
+                    int col = Color.parseColor(color);
+                    getWindow().setStatusBarColor(col);
+                    getWindow().setNavigationBarColor(col);
+                    View d = getWindow().getDecorView();
+                    int f = d.getSystemUiVisibility();
+                    int m = View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
+                    d.setSystemUiVisibility(light ? (f | m) : (f & ~m));
+                    web.setBackgroundColor(col);
+                } catch (Exception e) {
+                }
+            });
+        }
+
+        @JavascriptInterface
+        public boolean bioAvail() {
+            try {
+                if (Build.VERSION.SDK_INT >= 30) {
+                    BiometricManager bm = MainActivity.this.getSystemService(BiometricManager.class);
+                    return bm.canAuthenticate(BiometricManager.Authenticators.BIOMETRIC_STRONG
+                            | BiometricManager.Authenticators.DEVICE_CREDENTIAL) == BiometricManager.BIOMETRIC_SUCCESS;
+                }
+                if (Build.VERSION.SDK_INT >= 29) {
+                    BiometricManager bm = MainActivity.this.getSystemService(BiometricManager.class);
+                    return bm.canAuthenticate() == BiometricManager.BIOMETRIC_SUCCESS;
+                }
+                if (Build.VERSION.SDK_INT >= 28) {
+                    return getPackageManager().hasSystemFeature(PackageManager.FEATURE_FINGERPRINT);
+                }
+            } catch (Exception e) {
+            }
+            return false;
+        }
+
+        @JavascriptInterface
+        public void bio(final String id) {
+            runOnUiThread(() -> {
+                if (Build.VERSION.SDK_INT < 28) {
+                    reply(id, 0);
+                    return;
+                }
+                try {
+                    BiometricPrompt.Builder b = new BiometricPrompt.Builder(MainActivity.this)
+                            .setTitle("LiStEn Admin")
+                            .setSubtitle("برای ادامه هویتت را تأیید کن");
+                    if (Build.VERSION.SDK_INT >= 30) {
+                        b.setAllowedAuthenticators(BiometricManager.Authenticators.BIOMETRIC_STRONG
+                                | BiometricManager.Authenticators.DEVICE_CREDENTIAL);
+                    } else {
+                        b.setNegativeButton("انصراف", getMainExecutor(), (d, w) -> reply(id, 0));
+                    }
+                    b.build().authenticate(new CancellationSignal(), getMainExecutor(),
+                            new BiometricPrompt.AuthenticationCallback() {
+                                @Override
+                                public void onAuthenticationSucceeded(BiometricPrompt.AuthenticationResult r) {
+                                    reply(id, 200);
+                                }
+
+                                @Override
+                                public void onAuthenticationError(int code, CharSequence msg) {
+                                    reply(id, 0);
+                                }
+                            });
+                } catch (Exception e) {
+                    reply(id, 0);
+                }
+            });
         }
 
         @JavascriptInterface
@@ -70,13 +173,37 @@ public class MainActivity extends Activity {
     @Override
     protected void onCreate(Bundle state) {
         super.onCreate(state);
+        int bg = Color.parseColor("#02060D");
         web = new WebView(this);
+        web.setBackgroundColor(bg);
         setContentView(web);
+        getWindow().setStatusBarColor(bg);
+        getWindow().setNavigationBarColor(bg);
         WebSettings st = web.getSettings();
         st.setJavaScriptEnabled(true);
         st.setAllowFileAccess(false);
         st.setAllowContentAccess(false);
         web.addJavascriptInterface(new Bridge(), "Native");
         web.loadUrl("file:///android_asset/index.html");
+    }
+
+    @Override
+    protected void onPause() {
+        super.onPause();
+        pausedAt = SystemClock.elapsedRealtime();
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        if (pausedAt > 0 && SystemClock.elapsedRealtime() - pausedAt > 60000 && web != null) {
+            web.evaluateJavascript("window.autoLock&&autoLock()", null);
+        }
+        pausedAt = 0;
+    }
+
+    @Override
+    public void onBackPressed() {
+        moveTaskToBack(true);
     }
 }
