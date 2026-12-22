@@ -3,6 +3,7 @@ package com.listen.adminapp;
 import android.app.Activity;
 import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
+import android.content.res.Configuration;
 import android.graphics.Color;
 import android.hardware.biometrics.BiometricManager;
 import android.hardware.biometrics.BiometricPrompt;
@@ -10,7 +11,9 @@ import android.os.Build;
 import android.os.Bundle;
 import android.os.CancellationSignal;
 import android.os.SystemClock;
-import android.view.HapticFeedbackConstants;
+import android.os.VibrationEffect;
+import android.os.Vibrator;
+import android.os.VibratorManager;
 import android.view.View;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebSettings;
@@ -33,6 +36,32 @@ public class MainActivity extends Activity {
                 "onNative(" + JSONObject.quote(id) + ",{\"status\":" + status + ",\"body\":\"{}\"})", null));
     }
 
+    void buzz(String kind) {
+        try {
+            Vibrator v;
+            if (Build.VERSION.SDK_INT >= 31) {
+                v = getSystemService(VibratorManager.class).getDefaultVibrator();
+            } else {
+                v = (Vibrator) getSystemService(VIBRATOR_SERVICE);
+            }
+            if (v == null || !v.hasVibrator()) {
+                return;
+            }
+            VibrationEffect e;
+            if ("ok".equals(kind)) {
+                e = VibrationEffect.createWaveform(new long[]{0, 16, 55, 26}, new int[]{0, 130, 0, 210}, -1);
+            } else if ("bad".equals(kind)) {
+                e = VibrationEffect.createWaveform(new long[]{0, 38, 45, 38, 45, 55}, new int[]{0, 220, 0, 220, 0, 255}, -1);
+            } else if ("tick".equals(kind)) {
+                e = VibrationEffect.createOneShot(9, 90);
+            } else {
+                e = VibrationEffect.createOneShot(18, 150);
+            }
+            v.vibrate(e);
+        } catch (Exception ex) {
+        }
+    }
+
     class Bridge {
         SharedPreferences sp = getSharedPreferences("listen", MODE_PRIVATE);
 
@@ -48,18 +77,13 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public void hap(final String kind) {
-            runOnUiThread(() -> {
-                int c = HapticFeedbackConstants.VIRTUAL_KEY;
-                if ("ok".equals(kind)) {
-                    c = Build.VERSION.SDK_INT >= 30 ? HapticFeedbackConstants.CONFIRM : HapticFeedbackConstants.VIRTUAL_KEY;
-                } else if ("bad".equals(kind)) {
-                    c = Build.VERSION.SDK_INT >= 30 ? HapticFeedbackConstants.REJECT : HapticFeedbackConstants.LONG_PRESS;
-                } else if ("tick".equals(kind)) {
-                    c = HapticFeedbackConstants.CLOCK_TICK;
-                }
-                web.performHapticFeedback(c, HapticFeedbackConstants.FLAG_IGNORE_VIEW_SETTING
-                        | HapticFeedbackConstants.FLAG_IGNORE_GLOBAL_SETTING);
-            });
+            buzz(kind);
+        }
+
+        @JavascriptInterface
+        public boolean night() {
+            int m = getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK;
+            return m == Configuration.UI_MODE_NIGHT_YES;
         }
 
         @JavascriptInterface
@@ -183,8 +207,19 @@ public class MainActivity extends Activity {
         st.setJavaScriptEnabled(true);
         st.setAllowFileAccess(false);
         st.setAllowContentAccess(false);
+        if (Build.VERSION.SDK_INT >= 29) {
+            st.setForceDark(WebSettings.FORCE_DARK_OFF);
+        }
         web.addJavascriptInterface(new Bridge(), "Native");
         web.loadUrl("file:///android_asset/index.html");
+    }
+
+    @Override
+    public void onConfigurationChanged(Configuration c) {
+        super.onConfigurationChanged(c);
+        if (web != null) {
+            web.evaluateJavascript("window.sysTheme&&sysTheme()", null);
+        }
     }
 
     @Override
@@ -198,6 +233,9 @@ public class MainActivity extends Activity {
         super.onResume();
         if (pausedAt > 0 && SystemClock.elapsedRealtime() - pausedAt > 60000 && web != null) {
             web.evaluateJavascript("window.autoLock&&autoLock()", null);
+        }
+        if (web != null) {
+            web.evaluateJavascript("window.sysTheme&&sysTheme()", null);
         }
         pausedAt = 0;
     }
