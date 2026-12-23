@@ -17,16 +17,13 @@ jobs:
           KEYSTORE_B64: ${{ secrets.KEYSTORE_B64 }}
         run: |
           mkdir -p ~/.android
-          if [ -n "$KEYSTORE_B64" ]; then
-            echo "$KEYSTORE_B64" | tr -d ' \n\r' | base64 -d > /tmp/k.ks || true
-            if keytool -list -keystore /tmp/k.ks -storepass android >/dev/null 2>&1; then
-              cp /tmp/k.ks ~/.android/debug.keystore
-              echo "RESULT: fixed key is used"
-            else
-              echo "RESULT: key text is invalid, temporary key is used"
-            fi
+          echo "$KEYSTORE_B64" | tr -d ' \n\r' | sed -n 's/.*KEYSTART\(.*\)KEYEND.*/\1/p' | tr -cd 'A-Za-z0-9+/=' > /tmp/k.b64
+          base64 -d /tmp/k.b64 > /tmp/k.ks 2>/dev/null || true
+          if keytool -list -keystore /tmp/k.ks -storepass android >/dev/null 2>&1; then
+            cp /tmp/k.ks ~/.android/debug.keystore
+            echo "RESULT: fixed key is used"
           else
-            echo "RESULT: secret is empty, temporary key is used"
+            echo "RESULT: key text is invalid, temporary key is used"
           fi
       - uses: gradle/actions/setup-gradle@v4
         with:
