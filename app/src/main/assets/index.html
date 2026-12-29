@@ -9,13 +9,27 @@
 <link rel="stylesheet" href="style3.css">
 <link rel="stylesheet" href="style4.css">
 <link rel="stylesheet" href="style5.css">
+<link rel="stylesheet" href="style6.css">
 </head>
 <body>
 <div id="bg"><i class="o1"></i><i class="o2"></i><i class="o3"></i><b class="l1"></b><b class="l2"></b></div>
 <div id="app"><p class="sub" style="text-align:center">در حال بارگذاری...</p></div>
 <script>
+window.showBar = function (m) {
+  var b = document.getElementById("errbar");
+  if (!b) {
+    b = document.createElement("div");
+    b.id = "errbar";
+    b.style.cssText = "position:fixed;left:8px;right:8px;top:8px;z-index:99;background:rgba(120,20,20,.94);color:#fff;padding:9px 12px;border-radius:12px;font:12px sans-serif;direction:ltr;text-align:left";
+    b.onclick = function () { b.remove(); };
+    document.body.appendChild(b);
+  }
+  b.textContent = m;
+  clearTimeout(b.tm);
+  b.tm = setTimeout(function () { b.remove(); }, 7000);
+};
 window.onerror = function (m, s, l) {
-  document.getElementById("app").textContent = "خطا: " + m + " (خط " + l + ")";
+  window.showBar("JS error: " + m + (l ? " (line " + l + ")" : ""));
 };
 </script>
 <script src="app.js"></script>
@@ -25,12 +39,17 @@ window.onerror = function (m, s, l) {
   var t = setInterval(function () {
     if (window.autoLock || ++n > 200) {
       clearInterval(t);
-      ["errs.js", "app8.js", "app8b.js", "app9.js"].forEach(function (s) {
+      ["errs.js", "app8.js", "app8b.js", "app8c.js", "eo.js", "app9.js", "perf.js"].forEach(function (s) {
         var e = document.createElement("script");
         e.src = s;
         e.async = false;
         document.body.appendChild(e);
       });
+      setTimeout(function () {
+        var need = ["detectError", "buildTerm", "renderTerm", "errOverlay", "termRun", "applyLite"];
+        var miss = need.filter(function (f) { return typeof window[f] !== "function"; });
+        if (miss.length) window.showBar("Incomplete file, missing: " + miss.join(", "));
+      }, 3500);
     }
   }, 40);
 })();
